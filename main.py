@@ -41,6 +41,6 @@ def main() -> int:
     App(context).mainloop()
     return 0
 
-
+# Arranca la App y termina pasando al SO el código de salida
 if __name__ == "__main__":
     raise SystemExit(main())

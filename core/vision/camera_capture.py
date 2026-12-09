@@ -23,7 +23,7 @@ class CameraCapture:
         index: int = 0,
         *,
         capture_factory: Callable[[int], cv2.VideoCapture] = cv2.VideoCapture,
-        clock: Callable[[], float] = time.monotonic,
+        clock: Callable[[], float] = time.perf_counter,
     ) -> None:
         self._index = index
         self._capture_factory = capture_factory
@@ -31,6 +31,7 @@ class CameraCapture:
 
         self._capture: cv2.VideoCapture | None = None
         self._origin: float | None = None
+        self._last_timestamp_ms: int | None = None  
 
     @property
     def index(self) -> int:
@@ -57,6 +58,7 @@ class CameraCapture:
 
         self._capture = capture
         self._origin = self._clock()
+        self._last_timestamp_ms = None
 
     def read(self) -> CapturedFrame:
         # Siguiente fotograma, o CaptureError si la cámara deja de responder.
@@ -68,8 +70,18 @@ class CameraCapture:
         if not ok or image is None:
             raise CaptureError(f"La cámara {self._index} dejó de entregar fotogramas.")
 
-        # En directo la marca es el tiempo transcurrido desde que se abrió la cámara.
+        # la marca es el tiempo transcurrido desde que se abrió la cámara.
+        # Mediapipe pide la marca como un entero en milisegundos
         timestamp_ms = round((self._clock() - self._origin) * 1000.0)
+
+        # Dos lecturas separadas menos de 1ms darían la misma marca en el redondeo y el estimador la rechazaría
+        # En ese caso se adelanta 1 ms sobre la anterior.                           
+        if (                                                                           
+            self._last_timestamp_ms is not None                                        
+            and timestamp_ms <= self._last_timestamp_ms                                
+        ):                                                                             
+            timestamp_ms = self._last_timestamp_ms + 1                                 
+        self._last_timestamp_ms = timestamp_ms
 
         return CapturedFrame(image=image, timestamp_ms=timestamp_ms)
 

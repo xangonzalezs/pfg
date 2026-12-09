@@ -45,4 +45,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     path = download(args.variant, args.force)
-    print(f'Para usarlo, ajusta "model_path" en data/config.json a: assets/models/{path.name}')
+    print(f"Modelo descargado en assets/models/{path.name}. La aplicación usa "
+        "automáticamente la variante más precisa que encuentre en esa carpeta ")
